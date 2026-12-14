@@ -25,27 +25,27 @@ runtime = zeros(n_rep, 5);
 for r = 1:n_rep
     Jfun = @(a) zncc(forward_spot(mdl, a), Iclean);
 
-    % 1 标准 SPGD
-    opt = struct('sigma', 0.02, 'gamma', 1.0, 'max_iter', max_iter, 'seed', r);
+    % 1 标准 SPGD（固定扰动幅度 + 固定步长，取较优固定参数 sigma=0.03, gamma=2.0）
+    opt = struct('sigma', 0.03, 'gamma', 2.0, 'max_iter', max_iter, 'seed', r);
     t0 = tic; [~, h] = spgd_standard(Jfun, zeros(mdl.K, 1), mdl.K, opt); tt = toc(t0);
     [final_rms(r, 1), it_thr(r, 1), runtime(r, 1)] = get_metrics(h, a_true, tt, thr);
 
     % 2 仅模态自适应扰动（无衰减、非 Adam）
     opt = struct('use_modal', true, 'use_decay', false, 'use_adam', false, ...
-        'sigma0', 0.02, 'gamma', 1.0, 'max_iter', max_iter, 'seed', r);
+        'sigma0', 0.03, 'gamma', 2.0, 'max_iter', max_iter, 'seed', r);
     t0 = tic; [~, h] = spgd_improved(Jfun, zeros(mdl.K, 1), mdl.K, opt); tt = toc(t0);
     [final_rms(r, 2), it_thr(r, 2), runtime(r, 2)] = get_metrics(h, a_true, tt, thr);
 
     % 3 仅收敛衰减扰动
     opt = struct('use_modal', false, 'use_decay', true, 'use_adam', false, ...
-        'sigma0', 0.03, 'sigma_inf', 0.002, 'k_sigma', 300, 'gamma', 1.0, ...
+        'sigma0', 0.03, 'sigma_inf', 0.01, 'k_sigma', 500, 'gamma', 2.0, ...
         'max_iter', max_iter, 'seed', r);
     t0 = tic; [~, h] = spgd_improved(Jfun, zeros(mdl.K, 1), mdl.K, opt); tt = toc(t0);
     [final_rms(r, 3), it_thr(r, 3), runtime(r, 3)] = get_metrics(h, a_true, tt, thr);
 
     % 4 仅 Adam 类自适应步长
     opt = struct('use_modal', false, 'use_decay', false, 'use_adam', true, ...
-        'sigma0', 0.02, 'gamma0', 3e-3, 'max_iter', max_iter, 'seed', r);
+        'sigma0', 0.03, 'gamma0', 3e-3, 'max_iter', max_iter, 'seed', r);
     t0 = tic; [~, h] = spgd_improved(Jfun, zeros(mdl.K, 1), mdl.K, opt); tt = toc(t0);
     [final_rms(r, 4), it_thr(r, 4), runtime(r, 4)] = get_metrics(h, a_true, tt, thr);
 
@@ -71,8 +71,8 @@ exportgraphics(f, fullfile(outdir, 'demo3_ablation.png'), 'Resolution', 140); cl
 
 % ============ B. 抗噪声：高斯噪声不同信噪比 ============
 fprintf('\n==== B. 抗噪声（高斯噪声，%d 次重复）====\n', n_rep);
-snr_list = [Inf, 40, 30, 25, 20];
-labels = {'无噪声', '40 dB', '30 dB', '25 dB', '20 dB'};
+snr_list = [Inf, 30, 20, 15, 10, 5];
+labels = {'无噪声', '30 dB', '20 dB', '15 dB', '10 dB', '5 dB'};
 rms_std_snr = nan(n_rep, numel(snr_list));
 rms_imp_snr = nan(n_rep, numel(snr_list));
 for s = 1:numel(snr_list)
@@ -87,7 +87,7 @@ for s = 1:numel(snr_list)
         Im = max(Im, 0);
         Jfun = @(a) zncc(forward_spot(mdl, a), Im);
 
-        opt = struct('sigma', 0.02, 'gamma', 1.0, 'max_iter', max_iter, 'seed', r);
+        opt = struct('sigma', 0.03, 'gamma', 2.0, 'max_iter', max_iter, 'seed', r);
         [~, h] = spgd_standard(Jfun, zeros(mdl.K, 1), mdl.K, opt);
         rms_std_snr(r, s) = sqrt(sum((h.a(:, end) - a_true).^2));
 
@@ -121,7 +121,7 @@ for r = 1:n_rep
     rng(8000 + r, 'twister');
     Im = add_noise(Iclean, struct('type', 'poisson', 'photons', 2000, 'bg', 5e-4));
     Jfun = @(a) zncc(forward_spot(mdl, a), Im);
-    opt = struct('sigma', 0.02, 'gamma', 1.0, 'max_iter', max_iter, 'seed', r);
+    opt = struct('sigma', 0.03, 'gamma', 2.0, 'max_iter', max_iter, 'seed', r);
     [~, h] = spgd_standard(Jfun, zeros(mdl.K, 1), mdl.K, opt);
     rms_std_p(r) = sqrt(sum((h.a(:, end) - a_true).^2));
     opt = struct('gamma0', 3e-3, 'max_iter', max_iter, 'seed', r);

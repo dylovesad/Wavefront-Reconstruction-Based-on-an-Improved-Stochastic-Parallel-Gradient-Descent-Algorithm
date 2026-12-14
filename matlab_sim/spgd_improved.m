@@ -6,21 +6,22 @@ function [a_hat, hist] = spgd_improved(Jfun, a0, K, opt)
 %       opt.use_decay : 扰动幅度随迭代指数衰减 sigma_k = sigma_inf + (sigma0-sigma_inf)*exp(-(k-1)/k_sigma)
 %       opt.use_adam  : 动量 + 二阶矩自适应步长（Adam 类）
 %   其余参数（均有默认值）：
-%       .sigma0 (.03)  .sigma_inf (.002)  .k_sigma (300)  .alpha (0.5)  .sens_h (0.01)
+%       .sigma0 (.02)  .sigma_inf (.008)  .k_sigma (600)  .alpha (0.25)  .sens_h (0.01)
 %       .gamma (.5)    普通增益（use_adam=false 时使用，含义同标准 SPGD）
 %       .gamma0 (3e-3) Adam 步长（单位 λ/步）
 %       .beta1 (.9)  .beta2 (.999)  .eps (1e-8)
 %       .max_iter (1000)  .seed (1)
 %   说明：E[da_i*dJ] ∝ sigma_i^2 * dJ/da_i，取 eta_i ∝ s_i^(-alpha) 时
-%         模态漂移 ∝ s_i^(1-2*alpha)，alpha=0.5 时各模态收敛速度均衡。
+%         模态漂移 ∝ s_i^(1-2*alpha)，alpha=0.5 时理论上各模态漂移均衡；
+%         实测 alpha 取 0.25~0.5 较稳（alpha=1 会过补偿，默认 0.25）。
 if nargin < 4 || isempty(opt), opt = struct(); end
 if ~isfield(opt, 'use_modal'), opt.use_modal = true; end
 if ~isfield(opt, 'use_decay'), opt.use_decay = true; end
 if ~isfield(opt, 'use_adam'),  opt.use_adam = true;  end
-if ~isfield(opt, 'sigma0'),    opt.sigma0 = 0.03;    end
-if ~isfield(opt, 'sigma_inf'), opt.sigma_inf = 0.002; end
-if ~isfield(opt, 'k_sigma'),   opt.k_sigma = 300;    end
-if ~isfield(opt, 'alpha'),     opt.alpha = 0.5;      end
+if ~isfield(opt, 'sigma0'),    opt.sigma0 = 0.02;    end
+if ~isfield(opt, 'sigma_inf'), opt.sigma_inf = 0.008; end
+if ~isfield(opt, 'k_sigma'),   opt.k_sigma = 600;    end
+if ~isfield(opt, 'alpha'),     opt.alpha = 0.25;     end
 if ~isfield(opt, 'sens_h'),    opt.sens_h = 0.01;    end
 if ~isfield(opt, 'gamma'),     opt.gamma = 0.5;      end
 if ~isfield(opt, 'gamma0'),    opt.gamma0 = 3e-3;    end

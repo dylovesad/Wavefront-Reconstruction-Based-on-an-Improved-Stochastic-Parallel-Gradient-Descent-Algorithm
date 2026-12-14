@@ -1,7 +1,8 @@
 function [Im, info] = add_noise(Iclean, cfg)
 %ADD_NOISE  给归一化仿真光斑添加噪声与背景
 %   cfg.type    : 'none' | 'gaussian' | 'poisson'
-%   cfg.snr_db  : 高斯噪声信噪比(dB)，SNR = 10*log10(sum(I.^2)/sum(n.^2))
+%   cfg.snr_db  : 高斯噪声信噪比(dB)，按峰值定义：sigma = peak(I) / 10^(snr_db/20)
+%                 即 SNR = 20*log10( 光斑峰值 / 噪声标准差 )；常用 30~5 dB
 %   cfg.photons : 泊松噪声峰值光子数（如 2000）
 %   cfg.bg      : 常数背景偏置（相对归一化能量，如 0.001）
 %   Im          : 退化后的"实测"光斑
@@ -18,7 +19,7 @@ switch lower(cfg.type)
     case 'none'
         % 无噪声
     case 'gaussian'
-        sig = sqrt(sum(Iclean(:).^2) / (10^(cfg.snr_db / 10) * numel(Iclean)));
+        sig = max(Iclean(:)) / 10^(cfg.snr_db / 20);
         Im = Iclean + sig * randn(size(Iclean));
         info.noise_std = sig;
     case 'poisson'

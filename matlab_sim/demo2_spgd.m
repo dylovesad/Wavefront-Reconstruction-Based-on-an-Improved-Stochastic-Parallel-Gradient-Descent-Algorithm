@@ -19,8 +19,8 @@ for ci = 1:numel(case_list)
     Imeas = forward_spot(mdl, a_true);
     Jfun = @(a) zncc(forward_spot(mdl, a), Imeas);
 
-    % --- 标准 SPGD（固定扰动幅度 + 固定步长）---
-    opt_std = struct('sigma', 0.02, 'gamma', 1.0, 'max_iter', max_iter, 'seed', 1);
+    % --- 标准 SPGD（固定扰动幅度 + 固定步长；取较优的固定参数 sigma=0.03, gamma=2.0）---
+    opt_std = struct('sigma', 0.03, 'gamma', 2.0, 'max_iter', max_iter, 'seed', 1);
     t0 = tic;
     [a_std, h_std] = spgd_standard(Jfun, zeros(mdl.K, 1), mdl.K, opt_std);
     t_std = toc(t0);
